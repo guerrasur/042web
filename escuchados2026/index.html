@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="robots" content="noindex">
+<title>Escuchados 2026</title>
+<link rel="icon" type="image/svg+xml" href="../sun.svg">
+<link rel="preload" as="font" href="../fonts/Sentient-Regular.woff2" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="escuchados.css">
+<script src="escuchados.js" defer></script>
+</head>
+<body>
+<main>
+<h1>Escuchados 2026</h1>
+<ol id="discos"></ol>
+<p id="aviso" role="status" hidden>No se pudieron cargar los discos. Probá recargar la página.</p>
+<noscript><p>Para ver los discos hay que activar JavaScript.</p></noscript>
+</main>
+<dialog id="disco" aria-labelledby="disco-nombre">
+<button id="cerrar" type="button" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+<img id="disco-tapa" alt="" width="480" height="480">
+<h2 id="disco-nombre"></h2>
+<p id="disco-artista"></p>
+<div class="enlaces">
+<a id="enlace-youtube" target="_blank" rel="noopener noreferrer">YouTube Music</a>
+<a id="enlace-spotify" target="_blank" rel="noopener noreferrer">Spotify</a>
+</div>
+</dialog>
+</body>
+</html>
