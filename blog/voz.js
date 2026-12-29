@@ -12,13 +12,13 @@ const EVENTS=['play','pause','ended','seeked','loadedmetadata','aviso'];
 // Los videos de YouTube se cargan recién al tocarlos. Suena una sola cosa por vez: video o nota.
 const stopVideos=()=>document.querySelectorAll('.video iframe').forEach(f=>f.contentWindow.postMessage('{"event":"command","func":"pauseVideo","args":[]}','*'));
 document.addEventListener('click',e=>{
- const link=e.target.closest?.('a.video');
+ const link=e.target.closest?.('.video a');
  if(!link||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
  e.preventDefault();stopVideos();host.active?.audio.pause();
- const box=document.createElement('div'),frame=document.createElement('iframe');
- box.className='video';frame.title=link.getAttribute('aria-label').replace('Ver el video: ','');frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';
+ const frame=document.createElement('iframe');
+ frame.title=link.getAttribute('aria-label').replace('Ver el video: ','');frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';
  frame.src='https://www.youtube-nocookie.com/embed/'+link.dataset.video+'?autoplay=1&playsinline=1&rel=0&enablejsapi=1';
- box.append(frame);link.replaceWith(box);frame.focus();
+ link.replaceWith(frame);frame.focus();
 });
 
 // Los audios. En el tríptico las columnas usan los de la ventana principal.

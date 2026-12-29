@@ -1,0 +1,12 @@
+{
+  // Comentarios del blog. Subir: wrangler deploy (desde esta carpeta)
+  "name": "comentarios-042",
+  "main": "servidor.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "durable_objects": { "bindings": [ { "name": "LIBRO", "class_name": "Libro" } ] },
+  "migrations": [ { "tag": "v1", "new_sqlite_classes": ["Libro"] } ],
+  "ratelimits": [ { "name": "FRENO", "namespace_id": "4201", "simple": { "limit": 20, "period": 60 } } ],
+  // Secretos: TURNSTILE (captcha) y CLAVE (para borrar)
+  "vars": { "SITIOS": "https://lucio42.web.app https://guerrasur.github.io" }
+}

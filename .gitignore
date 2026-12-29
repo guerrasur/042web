@@ -2,3 +2,6 @@ dist/
 .firebase/
 firebase-debug.log
 firebase-debug.*.log
+.wrangler/
+.dev.vars
+.secretos.json

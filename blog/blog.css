@@ -102,10 +102,11 @@ a:focus-visible,button:focus-visible,[role=slider]:focus-visible{outline:2px sol
 .origen{display:flex;align-items:center;gap:98px;margin:20px 6px 34px 0}
 .origen p{flex:1;margin:0;font-size:15px;line-height:1.45;color:#999}
 .origen .sello{width:124px}
-.origen a,.texto a:not(.video){color:#fff;text-underline-offset:3px}
+.origen a,.texto p a{color:#fff;text-underline-offset:3px}
 @media(min-width:640px){.origen{justify-content:space-between}.origen .sello{width:150px}}
-.video{--marco:clamp(32px,9.5vw,52px);position:relative;display:block;margin:30px -8px 34px;padding:calc(var(--marco) - 2px);color:#fff;-webkit-tap-highlight-color:transparent}
-.video::after{content:"";position:absolute;inset:0;border:var(--marco) solid transparent;border-image:url('madera.webp') 57 58 57 58 / var(--marco) stretch;pointer-events:none}
+/* El marco es el borde de la caja y nunca se vuelve a armar: puesto encima del video, el iPhone lo borraba al reproducir */
+.video{margin:30px -8px 34px;border:clamp(32px,9.5vw,52px) solid transparent;border-image:url('madera.webp') 57 58 57 58 stretch;background:#000 padding-box}
+.video a{position:relative;display:block;color:#fff;-webkit-tap-highlight-color:transparent}
 .video img,.video iframe{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border:0;background:#000}
 .video svg{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px;padding:18px;border-radius:50%;background:rgb(0 0 0/.72);fill:currentColor}
 

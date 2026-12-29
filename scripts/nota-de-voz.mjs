@@ -65,8 +65,10 @@ writeFileSync(join(out, 'index.html'), `<!doctype html>
 <link rel="icon" type="image/svg+xml" href="../../sun.svg">
 <link rel="preload" as="font" href="../../fonts/Sentient-Regular.woff2" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../blog.css">
+<link rel="stylesheet" href="../comentarios.css">
 <script>if(self!==top)document.documentElement.classList.add("panel")</script>
 <script src="../voz.js" defer></script>
+<script src="../comentarios.js" defer></script>
 </head>
 <body>
 <main class="nota">

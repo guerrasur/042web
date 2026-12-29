@@ -1,0 +1,31 @@
+/* Comentarios al pie de cada entrada */
+.comentarios{margin:58px 0 0;padding:30px 0 0;border-top:1px solid #2b2b2b;text-align:left}
+.comentarios h2{margin:0 0 20px;font-size:22px;font-weight:400;line-height:1.3;letter-spacing:-.01em;color:#fff}
+.comentarios .lista{margin:36px 0 0}
+.comentarios ol{list-style:none;margin:0;padding:0}
+.comentarios .orden{display:flex;align-items:center;gap:6px;margin:0 0 6px auto;padding:9px 0 9px 10px;border:0;background:none;color:#999;font:400 14px/1.3 Sentient,Georgia,serif;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.comentarios .orden svg{width:15px;height:15px;transition:transform .2s}
+.comentarios .orden.antiguos svg{transform:rotate(180deg)}
+.comentarios button svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.comentarios .orden:focus-visible{outline:2px solid #fa8429;border-radius:6px}
+.comentarios li{padding:18px 0 20px;border-top:1px solid #2b2b2b}
+.comentarios li p{margin:0;font-size:17px;font-weight:300;line-height:1.55;color:#cfcfcf;white-space:pre-line;overflow-wrap:anywhere;text-align:left}
+.comentarios li .quien{display:flex;flex-wrap:wrap;gap:0 12px;align-items:baseline;justify-content:space-between;margin:0 0 5px;font-size:17px;font-weight:400;line-height:1.4;color:#fff;white-space:normal}
+.comentarios time{display:inline;margin:0;font-size:13px;color:#999}
+/* Arriba el nombre y el botón, abajo el comentario */
+.comentarios form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.comentarios form>*{grid-column:1/-1}
+.comentarios form input{grid-area:1/1}
+.comentarios input,.comentarios textarea{width:100%;margin:0;padding:12px 14px;border:1px solid #3a3a3a;border-radius:8px;background:#0d0d0d;color:#fff;font:300 17px/1.45 Sentient,Georgia,serif;-webkit-appearance:none;appearance:none}
+.comentarios input::placeholder,.comentarios textarea::placeholder{color:#fff;opacity:.5}
+.comentarios input::placeholder{font-size:14px}
+.comentarios textarea{min-height:104px;resize:vertical}
+.comentarios input:focus,.comentarios textarea:focus{outline:2px solid #8fb0e4;outline-offset:-1px}
+.comentarios .captcha:not(:empty){min-height:65px}
+.comentarios .captcha:empty{display:none}
+.comentarios form button{grid-area:1/2;display:grid;place-items:center;width:50px;min-height:50px;padding:0;border:0;border-radius:8px;background:#fff;color:#000;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.comentarios form button svg{width:22px;height:22px}
+.comentarios form button:disabled{opacity:.45;cursor:default}
+.comentarios form button:focus-visible{outline:2px solid #fa8429;outline-offset:3px}
+.comentarios .estado{margin:0;font-size:15px;line-height:1.5;color:#ffb169;text-align:left}
+.comentarios .estado:empty{display:none}
