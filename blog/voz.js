@@ -9,6 +9,18 @@ const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 const PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l14-8z"/></svg>',PAUSE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>';
 const EVENTS=['play','pause','ended','seeked','loadedmetadata','aviso'];
 
+// Los videos de YouTube se cargan recién al tocarlos. Suena una sola cosa por vez: video o nota.
+const stopVideos=()=>document.querySelectorAll('.video iframe').forEach(f=>f.contentWindow.postMessage('{"event":"command","func":"pauseVideo","args":[]}','*'));
+document.addEventListener('click',e=>{
+ const link=e.target.closest?.('a.video');
+ if(!link||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+ e.preventDefault();stopVideos();host.active?.audio.pause();
+ const box=document.createElement('div'),frame=document.createElement('iframe');
+ box.className='video';frame.title=link.getAttribute('aria-label').replace('Ver el video: ','');frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';
+ frame.src='https://www.youtube-nocookie.com/embed/'+link.dataset.video+'?autoplay=1&playsinline=1&rel=0&enablejsapi=1';
+ box.append(frame);link.replaceWith(box);frame.focus();
+});
+
 // Los audios. En el tríptico las columnas usan los de la ventana principal.
 function createHost(){
  const sounds=new Map(),shelf=document.createElement('div'),others='BroadcastChannel' in window?new BroadcastChannel('blog-voz'):null;
@@ -59,6 +71,7 @@ function createHost(){
   }
   audio.addEventListener('play',()=>{
    for(const other of sounds.values())if(other!==s)other.audio.pause();
+   stopVideos();
    others?.postMessage('play');host.active=s;host.update();
    try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch{}
    if(!session||!window.MediaMetadata)return;
@@ -255,6 +268,7 @@ if(self===top){
  }
  // Las direcciones relativas cambian de sentido al pasar de página: se guardan completas
  document.querySelectorAll('link[rel=stylesheet]').forEach(l=>{l.dataset.url=l.href;});
+ document.querySelectorAll('link[rel=icon]').forEach(l=>{l.href=l.href;});
  history.scrollRestoration='manual';history.replaceState({...history.state,id},'');
  addEventListener('scroll',()=>{if(location.pathname===path)spots[id]=Math.round(window.scrollY);},{passive:true});
  addEventListener('pagehide',()=>{try{sessionStorage.setItem('voz lugares',JSON.stringify(spots));}catch{}});
