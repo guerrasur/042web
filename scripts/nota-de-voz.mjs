@@ -1,5 +1,5 @@
 // Arma una entrada de nota de voz en blog/<carpeta>/ y la suma primera en blog/index.html. Requiere ffmpeg.
-// Uso: node scripts/nota-de-voz.mjs <audio> <carpeta> <AAAA-MM-DD> "<título>" <transcripcion.txt> [foto de cabecera] ["<serie>"]
+// Uso: node scripts/nota-de-voz.mjs <audio> <carpeta> <AAAA-MM-DD> "<título>" <transcripcion.txt> [foto para el final] ["<serie>"]
 // La serie va arriba del título, por ejemplo "Nota de pensamientos #1".
 // La transcripción va en texto común, con un renglón vacío entre párrafos. Se puede repetir para corregirla.
 import { execFileSync } from 'node:child_process';
@@ -14,16 +14,34 @@ mkdirSync(out, { recursive: true });
 const ffmpeg = (args, options) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...args], { maxBuffer: 1 << 29, ...options });
 // Sin los datos del archivo original (fecha, lugar, aparato)
 ffmpeg(['-i', audio, '-map', '0:a:0', '-map_metadata', '-1', '-ac', '1', '-c:a', 'libmp3lame', '-b:a', '96k', join(out, 'nota.mp3')]);
-if (photo) ffmpeg(['-i', photo, '-map_metadata', '-1', '-vf', "scale='min(1280,iw)':-2", '-c:v', 'libwebp', '-quality', '88', join(out, 'cabecera.webp')]);
+if (photo) ffmpeg(['-i', photo, '-map_metadata', '-1', '-vf', "scale='min(1280,iw)':-2", '-c:v', 'libwebp', '-quality', '88', join(out, 'foto.webp')]);
 const raw = ffmpeg(['-i', join(out, 'nota.mp3'), '-ac', '1', '-ar', '8000', '-f', 's16le', '-']);
 const samples = new Int16Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + (raw.length & ~1)));
 const bars = 120, levels = Array.from({ length: bars }, (_, i) => { const from = Math.floor(i * samples.length / bars), to = Math.floor((i + 1) * samples.length / bars); let sum = 0; for (let k = from; k < to; k++) sum += samples[k] ** 2; return Math.sqrt(sum / Math.max(1, to - from)); });
 const top = Math.max(...levels, 1), wave = levels.map(v => Math.round(Math.sqrt(v / top) * 100)).join(), seconds = Math.round(samples.length / 800) / 10;
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const day = new Date(date + 'T12:00:00Z').toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-const text = readFileSync(textFile, 'utf8').replace(/^\uFEFF/, '').replace(/\r/g, '').trim().split(/\n\s*\n/).map(p => `<p>${esc(p.trim()).replace(/\n/g, '<br>')}</p>`).join('\n');
+const text = `“${readFileSync(textFile, 'utf8').replace(/^\uFEFF/, '').replace(/\r/g, '').trim()}”`.split(/\n\s*\n/).map(p => `<p>${esc(p.trim()).replace(/\n/g, '<br>')}</p>`).join('\n');
 const serie = series ? `<p class="serie">${esc(series)}</p>` : '';
-const player = src => `<div class="voz" data-duracion="${seconds}" data-onda="${wave}"><button type="button" aria-label="Escuchar" hidden></button><div class="onda" role="slider" tabindex="0" aria-label="Posición" aria-valuemin="0" hidden><canvas></canvas></div><output hidden></output><audio src="${src}" preload="none" controls></audio></div>`;
+const player = src => `<div class="voz" data-duracion="${seconds}" data-onda="${wave}"><button class="play" type="button" aria-label="Escuchar" data-js hidden></button><div class="onda" role="slider" tabindex="0" aria-label="Posición" aria-valuemin="0" data-js hidden><canvas></canvas></div><output class="ahora" data-js hidden></output><audio src="${src}" preload="none" controls></audio></div>`;
+const recorder = `<div class="voz grabador" data-duracion="${seconds}" data-onda="${wave}" data-viva="onda.bin">
+<div class="aparato" data-js hidden>
+<div class="viva" aria-hidden="true"><canvas></canvas></div>
+<div class="onda" aria-hidden="true"><canvas></canvas></div>
+<i class="marcha"></i>
+<input type="range" min="0" max="${seconds}" step="0.1" value="0" aria-label="Posición">
+<div class="horas"><output class="ahora"></output><span class="total"></span></div>
+<button class="atras" type="button" data-salto="-5" aria-label="Atrasar 5 segundos"></button>
+<button class="play" type="button" aria-label="Escuchar"></button>
+<button class="adelante" type="button" data-salto="5" aria-label="Adelantar 5 segundos"></button>
+</div>
+<audio src="nota.mp3" preload="none" controls></audio>
+</div>`;
+// Onda en vivo: cada 0,2 segundos, 48 puntos de unos 65 milisegundos de voz. blog/voz.js usa los mismos números.
+const points = 48, every = .2, span = 520, frames = Math.ceil(samples.length / 8000 / every) + 1, shapes = new Float64Array(frames * points);
+for (let f = 0; f < frames; f++) for (let p = 0; p < points; p++) { const at = Math.floor(f * every * 8000 + p / (points - 1) * span); let sum = 0; for (let k = -5; k <= 5; k++) sum += samples[at + k] || 0; shapes[f * points + p] = sum / 11; }
+const loud = shapes.map(Math.abs).sort()[Math.floor(shapes.length * .97)] || 1;
+writeFileSync(join(out, 'onda.bin'), Int8Array.from(shapes, v => Math.round(Math.tanh(v / loud * 1.1) * 127)));
 writeFileSync(join(out, 'index.html'), `<!doctype html>
 <html lang="es">
 <head>
@@ -43,13 +61,12 @@ writeFileSync(join(out, 'index.html'), `<!doctype html>
 <a class="volver" href="../">← Blog</a>
 ${serie}<h1>${esc(title)}</h1>
 <time datetime="${date}">${day}</time>
-${photo ? `<a class="cabecera" href="cabecera.webp" aria-label="Ver la foto entera"><img src="cabecera.webp" alt=""></a>
-` : ''}${player('nota.mp3')}
+${recorder}
 <h2>Transcripción</h2>
 <div class="texto">
 ${text}
 </div>
-</main>
+${photo ? `<a class="foto" href="foto.webp" aria-label="Ver la foto entera"><img src="foto.webp" alt="" loading="lazy"></a>\n` : ''}</main>
 </body>
 </html>
 `);

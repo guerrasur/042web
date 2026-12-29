@@ -1,5 +1,6 @@
 @font-face{font-family:Sentient;src:url('../fonts/Sentient-Regular.woff2') format('woff2');font-weight:400;font-display:swap}
 @font-face{font-family:Sentient;src:url('../fonts/Sentient-Light.woff2') format('woff2');font-weight:300;font-display:swap}
+@font-face{font-family:Numeros;src:url('numeros.woff2') format('woff2');font-display:swap}
 *{box-sizing:border-box}
 html{background:#000;color:#fff;font-family:Sentient,Georgia,serif;-webkit-text-size-adjust:100%}
 body{margin:0}
@@ -13,13 +14,13 @@ a:focus-visible,button:focus-visible,[role=slider]:focus-visible{outline:2px sol
 .portada img{display:block;width:84px;height:84px}
 .entradas{list-style:none;margin:0;padding:0}
 .entradas time{margin:0 0 12px;text-align:center}
-.mensaje{position:relative;max-width:420px;margin:0 38px 28px 0;padding:14px 14px 10px;border-radius:20px 20px 20px 5px;background:#1d1d1d;transition:background .15s}
+.mensaje{position:relative;max-width:420px;margin:0 38px 28px 0;padding:14px 14px 10px;border-radius:20px 20px 20px 5px;background:var(--globo,#1d1d1d)}
 .mensaje h2{margin:0 2px;font-size:20px;font-weight:400;line-height:1.3;letter-spacing:-.01em;text-wrap:balance;overflow-wrap:anywhere}
 .mensaje a{color:inherit;text-decoration:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .mensaje a::after{content:"";position:absolute;inset:0;border-radius:inherit}
 .mensaje a:focus-visible{outline:none}
 .mensaje a:focus-visible::after{outline:2px solid #fff;outline-offset:3px}
-.mensaje:active{background:#2a2a2a}
+.mensaje:active{--globo:#2a2a2a}
 .mensaje .voz{z-index:1;margin:12px 0 0;padding:12px 12px 9px;border-radius:13px;grid-template-columns:44px minmax(0,1fr);gap:3px 12px}
 .mensaje .voz button{width:44px;height:44px;padding:11px}
 .mensaje .voz svg{width:22px;height:22px}
@@ -27,28 +28,75 @@ a:focus-visible,button:focus-visible,[role=slider]:focus-visible{outline:2px sol
 .mensaje .pie{margin:7px 2px 0;font-size:13px;line-height:1.4;text-align:right;color:#999}
 .tapas{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0 0 11px}
 .tapas img{display:block;width:100%;height:auto;aspect-ratio:1.25;object-fit:cover;border-radius:8px;background:#2b2b2b}
-@media(hover:hover){.mensaje:hover{background:#282828}}
+@media(hover:hover){.mensaje:hover{--globo:#282828}}
 
 .volver{display:inline-block;margin:0 0 26px -8px;padding:10px 8px;color:#fff;font-size:16px;text-decoration:none;opacity:.7}
 .volver:hover{opacity:1}
 .serie{margin:0 0 6px;font-size:16px;line-height:1.4;color:#8fb0e4}
 .mensaje .serie{margin:0 2px 3px;font-size:14px}
 .nota time{margin-top:8px}
-.voz{position:relative;display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px 14px;align-items:center;margin:28px 0 34px;padding:16px 16px 12px;border-radius:20px;background:#5f86c2}
+.voz{--sonado:#fff;--falta:rgb(255 255 255 / .42);position:relative;display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px 14px;align-items:center;margin:28px 0 34px;padding:16px 16px 12px;border-radius:20px;background:#5f86c2}
 .voz button{display:grid;place-items:center;width:52px;height:52px;padding:14px;border:0;border-radius:50%;background:#fff;color:#000;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .voz button:active{transform:scale(.94)}
 .voz svg{width:24px;height:24px;fill:currentColor}
 .onda{height:52px;cursor:pointer;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
 .onda canvas{display:block;width:100%;height:100%}
-.voz output{grid-column:2;font-size:14px;color:#fff;font-variant-numeric:tabular-nums}
+.voz output{grid-column:2;font:400 15px/1.2 Sentient,Georgia,serif;font-variant-numeric:lining-nums tabular-nums;color:#fff}
 .voz audio{grid-column:1/-1;width:100%}
-.cabecera{display:block;margin:24px 0 0;border-radius:14px;overflow:hidden}
-.cabecera img{display:block;width:100%;height:auto;aspect-ratio:828/505;object-fit:cover;object-position:top}
+/* El marco se estira por los lados para que entre cualquier imagen; las esquinas no */
+.foto{--marco:clamp(44px,12.5vw,66px);position:relative;display:block;margin:34px -8px 0;padding:calc(var(--marco) - 4px)}
+.panel .foto{--marco:54px}
+.foto::after{content:"";position:absolute;inset:0;border:var(--marco) solid transparent;border-image:url('marco.webp') 76 77 70 74 / var(--marco) stretch;pointer-events:none}
+.foto img{display:block;width:100%;height:auto;aspect-ratio:828/505;object-fit:cover;object-position:top}
+
+/* El grabador: las imágenes salen de un modelo 3D y lo que se mueve va encima.
+   Los porcentajes son los lugares de cada pieza en ese modelo (364 x 424). */
+.voz.grabador{--sonado:#ff8f33;--falta:#5a2f0f;display:block;max-width:460px;margin:26px auto 36px;padding:0;border-radius:0;background:none}
+.aparato{position:relative;container-type:inline-size;aspect-ratio:364/424;background:url('grabador/aparato.webp') 0 0/100% 100%;-webkit-user-select:none;user-select:none}
+.aparato>*{position:absolute;margin:0;padding:0}
+.grabador canvas{display:block;width:100%;height:100%}
+.grabador .viva{left:12.535%;top:11.777%;width:74.93%;height:29.833%}
+.grabador .viva{border-radius:3.3cqw;overflow:hidden}
+.grabador .onda{left:13.3%;top:46.6%;width:73.4%;height:8.2%}
+.marcha{left:12.559%;top:61.063%;width:calc(74.881% * var(--parte,0));height:1.63%;border-radius:1cqw;background:linear-gradient(#8f3d08,#d4640f)}
+.grabador input{-webkit-appearance:none;appearance:none;left:7.064%;top:55.98%;width:85.87%;height:11.79%;background:none;cursor:pointer;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
+.grabador input::-webkit-slider-runnable-track{height:13.736cqw;background:none}
+.grabador input::-moz-range-track{height:13.736cqw;background:none}
+.grabador input::-webkit-slider-thumb{-webkit-appearance:none;width:10.99cqw;height:13.736cqw;border:0;border-radius:0;background:url('grabador/tope.webp') 0 0/100% 100%}
+.grabador input::-moz-range-thumb{width:10.99cqw;height:13.736cqw;border:0;border-radius:0;background:url('grabador/tope.webp') 0 0/100% 100%}
+/* Justo en el medio entre la línea de la corredera y el de arriba de las teclas */
+.horas{left:12.6%;top:62.7%;width:74.8%;height:11.9%;display:flex;align-items:center;justify-content:space-between;pointer-events:none;font:400 3.2cqw/1 Numeros,monospace;letter-spacing:.06em;color:#ff9a4d;text-shadow:0 0 1.5cqw rgb(250 106 16 / .75)}
+.grabador output{font:inherit;letter-spacing:inherit;color:inherit}
+.grabador button{display:grid;place-items:center;border-radius:2cqw;background:none;color:#ff9a4d}
+.grabador button::before{content:"";position:absolute;inset:-2.4cqw;background:url('grabador/teclas.webp') no-repeat;background-size:100cqw auto;opacity:0}
+.grabador button:active{transform:none}
+.grabador button:active::before{opacity:1}
+.grabador .atras{left:13.132%;top:74.617%;width:20.755%;height:11.723%}.grabador .atras::before{background-position:-10.732cqw -3.198cqw}
+.grabador .adelante{left:66.113%;top:74.617%;width:20.755%;height:11.723%}.grabador .adelante::before{background-position:-63.713cqw -3.198cqw}
+.grabador .play{left:39.574%;top:71.669%;width:20.851%;height:17.901%}.grabador .play::before{background-position:-37.174cqw 0.236cqw}
+.grabador .play{border-radius:50%}
+.grabador .play::before{border-radius:50%}
+.grabador .play svg{position:relative;width:7.2cqw;height:7.2cqw;fill:currentColor;filter:drop-shadow(0 0 1.4cqw rgb(250 106 16 / .8))}
+.grabador button:focus-visible{outline:2px solid #ffd9b0;outline-offset:1px}
+.grabador input:focus-visible{outline:2px solid #ffd9b0;outline-offset:-6px;border-radius:2cqw}
+
 .nota h2{margin:0 0 12px;font-size:16px;font-weight:300;color:#999}
-.nota .texto p{margin:0 0 1.05em;font-size:18px;line-height:1.6;overflow-wrap:anywhere}
+.nota .texto p{font-weight:300;color:#b8b8b8;margin:0 0 1.05em;font-size:18px;line-height:1.6;overflow-wrap:anywhere}
 
 .panel .volver{display:none}
 .panel,.triptico{color-scheme:dark;scrollbar-width:thin}
 .triptico{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:1500px;height:100dvh;margin:0 auto;overflow:hidden}
 .triptico main{width:100%;overflow:auto;scrollbar-width:thin}
 .triptico iframe{display:block;width:100%;height:100%;border:0;background:#000}
+
+/* En el celular los mensajes son globos que salen de la izquierda */
+@media(max-width:999px){
+.mensaje{margin:0 26px 30px 12px;border-bottom-left-radius:0;transform-origin:0 100%}
+.mensaje::before{content:"";position:absolute;left:-12px;bottom:0;width:13px;height:20px;background:inherit;clip-path:path('M13 0V20H1.5C.3 20-.3 18.7.6 17.8 8 11.500 11.500 7 12 0Z')}
+}
+@media(max-width:999px) and (prefers-reduced-motion:no-preference){
+.mensaje{animation:globo .5s cubic-bezier(.2,1.25,.4,1) both}
+.entradas li:nth-child(2) .mensaje{animation-delay:.14s}
+.entradas li:nth-child(n+3) .mensaje{animation-delay:.28s}
+@keyframes globo{from{opacity:0;transform:translateX(-46px) scale(.55)}}
+}

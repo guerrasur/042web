@@ -1,26 +1,58 @@
 'use strict';
-// Reproductor de las notas de voz. Sin JavaScript quedan los controles del navegador.
+// Reproductores de las notas de voz: el chico de la lista (.voz) y el grabador de cada nota (.grabador).
+// Sin JavaScript quedan los controles del navegador. Nada se descarga hasta que alguien toca play.
 const others='BroadcastChannel' in window?new BroadcastChannel('blog-voz'):null;
 document.querySelectorAll('.voz').forEach(box=>{
- const audio=box.querySelector('audio'),button=box.querySelector('button'),wave=box.querySelector('.onda'),canvas=wave.firstElementChild,time=box.querySelector('output');
+ const audio=box.querySelector('audio'),button=box.querySelector('.play'),wave=box.querySelector('.onda'),canvas=wave.querySelector('canvas'),time=box.querySelector('.ahora');
+ const live=box.querySelector('.viva canvas'),range=box.querySelector('input'),look=getComputedStyle(box);
+ const color=name=>look.getPropertyValue(name).trim();
  const peaks=box.dataset.onda.split(',').map(Number),total=Number(box.dataset.duracion);
  const length=()=>Number.isFinite(audio.duration)&&audio.duration||total;
  const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
- let frame=0;
- function draw(){
-  const w=wave.clientWidth,h=wave.clientHeight,scale=Math.min(3,devicePixelRatio||1);
-  if(canvas.width!==Math.round(w*scale)||canvas.height!==Math.round(h*scale)){canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);}
-  const c=canvas.getContext('2d'),count=Math.min(peaks.length,Math.floor(w/5)),step=w/count,done=audio.currentTime/length();
-  c.setTransform(scale,0,0,scale,0,0);c.clearRect(0,0,w,h);
-  for(let i=0;i<count;i++){
-   const part=peaks.slice(Math.floor(i*peaks.length/count),Math.max(Math.floor(i*peaks.length/count)+1,Math.floor((i+1)*peaks.length/count)));
-   const size=Math.max(3,Math.max(...part)/100*h);
-   c.fillStyle=(i+.5)/count<=done?'#fff':'rgb(255 255 255 / .42)';c.fillRect(i*step,(h-size)/2,3,size);
-  }
-  time.textContent=clock(audio.currentTime)+' / '+clock(length());
-  wave.setAttribute('aria-valuemax',Math.round(length()));wave.setAttribute('aria-valuenow',Math.round(audio.currentTime));wave.setAttribute('aria-valuetext',clock(audio.currentTime));
+ const say=text=>{time.textContent=text;};
+ let frame=0,message='';
+ function prepare(target){
+  const w=target.clientWidth,h=target.clientHeight,scale=Math.min(3,devicePixelRatio||1);
+  if(target.width!==Math.round(w*scale)||target.height!==Math.round(h*scale)){target.width=Math.round(w*scale);target.height=Math.round(h*scale);}
+  const c=target.getContext('2d');c.setTransform(scale,0,0,scale,0,0);c.clearRect(0,0,w,h);return [c,w,h];
  }
- function loop(){draw();frame=audio.paused?0:requestAnimationFrame(loop);}
+ function draw(){
+  const [c,w,h]=prepare(canvas),count=Math.min(peaks.length,Math.floor(w/5)),step=w/count,done=audio.currentTime/length();
+  for(let i=0;i<count;i++){
+   const from=Math.floor(i*peaks.length/count),part=peaks.slice(from,Math.max(from+1,Math.floor((i+1)*peaks.length/count)));
+   const size=Math.max(3,Math.max(...part)/100*h);
+   c.fillStyle=color((i+.5)/count<=done?'--sonado':'--falta');c.fillRect(i*step+1,(h-size)/2,3,size);
+  }
+  if(range){
+   c.fillStyle=color('--sonado');c.fillRect(Math.min(w-2,done*w),0,2,h);
+   if(document.activeElement!==range||!range.dataset.moving)range.value=audio.currentTime;
+   range.max=length();box.style.setProperty('--parte',done);range.setAttribute('aria-valuetext',clock(audio.currentTime));
+   box.querySelector('.total').textContent=clock(length());
+  }else{wave.setAttribute('aria-valuemax',Math.round(length()));wave.setAttribute('aria-valuenow',Math.round(audio.currentTime));wave.setAttribute('aria-valuetext',clock(audio.currentTime));}
+  say(message||(range?clock(audio.currentTime):clock(audio.currentTime)+' / '+clock(length())));
+ }
+ // Onda en vivo: onda.bin trae un dibujo de la voz cada 0,2 segundos y acá se pasa de uno al otro despacio.
+ // Se evita Web Audio porque en el iPhone cortaría la nota al bloquear la pantalla.
+ const POINTS=48,EVERY=.2,still=matchMedia('(prefers-reduced-motion:reduce)');
+ let shapes=null,asked=false,level=0,last=0;
+ function loadShapes(){
+  if(!live||asked)return;asked=true;
+  fetch(box.dataset.viva).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer();}).then(b=>{shapes=new Int8Array(b);}).catch(()=>{asked=false;});
+ }
+ function drawLive(now){
+  if(!live)return;
+  const [c,w,h]=prepare(live),goal=shapes&&!audio.paused&&!still.matches?1:0,elapsed=Math.min(100,now-last);last=now;
+  level+=(goal-level)*Math.min(1,elapsed/180);if(Math.abs(goal-level)<.004)level=goal;
+  const place=audio.currentTime/EVERY,n=Math.floor(place),f=place-n,mix=f*f*(3-2*f);
+  const value=i=>{if(!shapes||!level)return 0;const max=shapes.length/POINTS-1,a=shapes[Math.min(max,n)*POINTS+i],b=shapes[Math.min(max,n+1)*POINTS+i];return (a+(b-a)*mix)/127*level;};
+  const x=i=>i*w/(POINTS-1),y=i=>h/2-value(i)*h*.44*Math.min(1,Math.min(i,POINTS-1-i)/5);
+  c.lineJoin=c.lineCap='round';c.beginPath();c.moveTo(0,y(0));
+  for(let i=1;i<POINTS-1;i++)c.quadraticCurveTo(x(i),y(i),(x(i)+x(i+1))/2,(y(i)+y(i+1))/2);
+  c.lineTo(w,y(POINTS-1));
+  // Brillo de fósforo: el mismo trazo, del más ancho y tenue al más fino
+  for(const [size,ink] of [[w*.026,'rgb(250 110 20 / .13)'],[w*.012,'rgb(255 125 30 / .38)'],[w*.0058,'#ffb169']]){c.lineWidth=size;c.strokeStyle=ink;c.stroke();}
+ }
+ function loop(now=performance.now()){draw();drawLive(now);frame=audio.paused&&!level?0:requestAnimationFrame(loop);}
  function state(){
   button.setAttribute('aria-label',audio.paused?'Escuchar':'Pausar');
   button.innerHTML=audio.paused?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l14-8z"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>';
@@ -29,25 +61,31 @@ document.querySelectorAll('.voz').forEach(box=>{
  // Si el servidor no manda el audio por partes no se puede adelantar, y el iPhone ni lo reproduce: ahí se baja entero.
  let whole=false,wanted=0;
  async function download(at,resume){
-  if(whole)return;whole=true;time.textContent='Cargando…';
+  if(whole)return;whole=true;message='…';draw();
   try{
    const response=await fetch(audio.src);if(!response.ok)throw new Error(response.status);
-   audio.src=URL.createObjectURL(await response.blob());audio.currentTime=wanted=at;if(resume)await audio.play();
-  }catch{whole=false;time.textContent='No se pudo reproducir';}
+   audio.src=URL.createObjectURL(await response.blob());audio.currentTime=wanted=at;message='';if(resume)await audio.play();
+  }catch{whole=false;message='No se pudo reproducir';}
+  draw();
  }
  const fixed=()=>audio.readyState>0&&!(audio.seekable.length&&audio.seekable.end(audio.seekable.length-1)>1);
- function seek(s){wanted=Math.max(0,Math.min(length()-.05,s));if(fixed())download(wanted,!audio.paused);else{audio.currentTime=wanted;draw();}}
- audio.addEventListener('playing',()=>{if(wanted>1&&audio.currentTime<1&&fixed())download(wanted,true);});
+ function seek(s){wanted=Math.max(0,Math.min(length()-.05,s));if(fixed())download(wanted,!audio.paused);else{audio.currentTime=wanted;if(!frame)loop();}}
+ audio.addEventListener('playing',()=>{message='';if(wanted>1&&audio.currentTime<1&&fixed())download(wanted,true);});
  audio.addEventListener('error',()=>download(wanted,true));
+ button.addEventListener('click',()=>{if(audio.paused){loadShapes();audio.play().catch(()=>{});}else audio.pause();});
  const point=e=>{const r=wave.getBoundingClientRect();seek((e.clientX-r.left)/r.width*length());};
- button.addEventListener('click',()=>{if(audio.paused)audio.play().catch(()=>{});else audio.pause();});
  wave.addEventListener('pointerdown',e=>{wave.setPointerCapture(e.pointerId);point(e);});
  wave.addEventListener('pointermove',e=>{if(wave.hasPointerCapture(e.pointerId))point(e);});
- wave.addEventListener('keydown',e=>{const d={ArrowRight:5,ArrowUp:5,ArrowLeft:-5,ArrowDown:-5}[e.key];if(d){e.preventDefault();seek(audio.currentTime+d);}});
+ if(range){
+  range.addEventListener('input',()=>{range.dataset.moving='1';seek(Number(range.value));});
+  range.addEventListener('change',()=>{delete range.dataset.moving;});
+  box.querySelectorAll('[data-salto]').forEach(b=>b.addEventListener('click',()=>seek(audio.currentTime+Number(b.dataset.salto))));
+ }else wave.addEventListener('keydown',e=>{const d={ArrowRight:5,ArrowUp:5,ArrowLeft:-5,ArrowDown:-5}[e.key];if(d){e.preventDefault();seek(audio.currentTime+d);}});
  audio.addEventListener('play',()=>others?.postMessage('play'));
  others?.addEventListener('message',()=>audio.pause());
  for(const name of ['play','pause','ended'])audio.addEventListener(name,state);
- for(const name of ['seeked','loadedmetadata'])audio.addEventListener(name,draw);
- addEventListener('resize',draw);
- audio.controls=false;audio.hidden=true;button.hidden=wave.hidden=time.hidden=false;state();
+ for(const name of ['seeked','loadedmetadata'])audio.addEventListener(name,()=>{if(!frame)loop();});
+ new ResizeObserver(()=>{if(!frame)loop();}).observe(box);
+ document.fonts?.ready.then(()=>{if(!frame)loop();});
+ audio.controls=false;audio.hidden=true;box.querySelectorAll('[data-js]').forEach(e=>{e.hidden=false;});state();
 });

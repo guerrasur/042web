@@ -4,13 +4,16 @@
     "public": "dist",
     "predeploy": ["node scripts/build-static.mjs"],
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "redirects": [
+      {"source": "/blog/de-mi-casa-al-subte{,/**}", "destination": "/blog/nota1/", "type": 301}
+    ],
     "headers": [
       {
         "source": "/blog/**",
         "headers": [{"key": "Cache-Control", "value": "no-cache"}]
       },
       {
-        "source": "/blog/**/*.@(mp3|webp)",
+        "source": "/blog/**/*.@(mp3|webp|bin|woff2)",
         "headers": [{"key": "Cache-Control", "value": "public, max-age=86400"}]
       },
       {
