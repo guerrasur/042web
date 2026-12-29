@@ -1,6 +1,7 @@
 'use strict';
 // Reproductores de las notas de voz: el chico de la lista (.voz) y el grabador de cada nota (.grabador).
 // Sin JavaScript quedan los controles del navegador. Nada se descarga hasta que alguien toca play.
+const ICON=new URL('../android-chrome-512x512.png',document.currentScript.src).href;
 const others='BroadcastChannel' in window?new BroadcastChannel('blog-voz'):null;
 document.querySelectorAll('.voz').forEach(box=>{
  const audio=box.querySelector('audio'),button=box.querySelector('.play'),wave=box.querySelector('.onda'),canvas=wave.querySelector('canvas'),time=box.querySelector('.ahora');
@@ -93,6 +94,22 @@ document.querySelectorAll('.voz').forEach(box=>{
   range.addEventListener('change',()=>{delete range.dataset.moving;});
   box.querySelectorAll('[data-salto]').forEach(b=>b.addEventListener('click',()=>seek(audio.currentTime+Number(b.dataset.salto))));
  }else wave.addEventListener('keydown',e=>{const d={ArrowRight:5,ArrowUp:5,ArrowLeft:-5,ArrowDown:-5}[e.key];if(d){e.preventDefault();seek(audio.currentTime+d);}});
+ // Sigue sonando con la pantalla bloqueada o en otra aplicación, con sus datos y controles en la pantalla de bloqueo.
+ const session=navigator.mediaSession,near=box.closest('article,main')||document;
+ function place(){
+  if(!session?.setPositionState)return;
+  try{session.setPositionState({duration:length(),position:Math.min(audio.currentTime,length()),playbackRate:audio.playbackRate});}catch{}
+ }
+ audio.addEventListener('play',()=>{
+  try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch{}
+  if(!session||!window.MediaMetadata)return;
+  session.metadata=new MediaMetadata({title:near.querySelector('h1,h2').textContent,artist:'Lucio',album:near.querySelector('.serie')?.textContent||'El rinconcito de Lucio',artwork:[{src:ICON,sizes:'512x512',type:'image/png'}]});
+  const actions={play:()=>audio.play().catch(()=>{}),pause:()=>audio.pause(),seekbackward:d=>seek(audio.currentTime-(d.seekOffset||5)),seekforward:d=>seek(audio.currentTime+(d.seekOffset||5)),seekto:d=>seek(d.seekTime)};
+  for(const name in actions)try{session.setActionHandler(name,actions[name]);}catch{}
+  session.playbackState='playing';place();
+ });
+ audio.addEventListener('pause',()=>{if(session)session.playbackState='paused';place();});
+ for(const name of ['seeked','loadedmetadata','ratechange'])audio.addEventListener(name,()=>{if(!audio.paused)place();});
  audio.addEventListener('play',()=>others?.postMessage('play'));
  others?.addEventListener('message',()=>audio.pause());
  for(const name of ['play','pause','ended'])audio.addEventListener(name,state);
