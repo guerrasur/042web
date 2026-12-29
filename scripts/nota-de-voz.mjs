@@ -24,7 +24,7 @@ const day = new Date(date + 'T12:00:00Z').toLocaleDateString('es-AR', { day: 'nu
 const text = `“${readFileSync(textFile, 'utf8').replace(/^\uFEFF/, '').replace(/\r/g, '').trim()}”`.split(/\n\s*\n/).map(p => `<p>${esc(p.trim()).replace(/\n/g, '<br>')}</p>`).join('\n');
 const serie = series ? `<p class="serie">${esc(series)}</p>` : '';
 const player = src => `<div class="voz" data-duracion="${seconds}" data-onda="${wave}"><button class="play" type="button" aria-label="Escuchar" data-js hidden></button><div class="onda" role="slider" tabindex="0" aria-label="Posición" aria-valuemin="0" data-js hidden><canvas></canvas></div><output class="ahora" data-js hidden></output><audio src="${src}" preload="none" controls></audio></div>`;
-const recorder = `<div class="voz grabador" data-duracion="${seconds}" data-onda="${wave}" data-viva="onda.bin">
+const recorder = `<div class="voz grabador" data-duracion="${seconds}" data-onda="${wave}" data-viva="viva.bin">
 <div class="aparato" data-js hidden>
 <div class="viva" aria-hidden="true"><canvas></canvas></div>
 <div class="onda" aria-hidden="true"><canvas></canvas></div>
@@ -37,11 +37,23 @@ const recorder = `<div class="voz grabador" data-duracion="${seconds}" data-onda
 </div>
 <audio src="nota.mp3" preload="none" controls></audio>
 </div>`;
-// Onda en vivo: cada 0,2 segundos, 48 puntos de unos 65 milisegundos de voz. blog/voz.js usa los mismos números.
-const points = 48, every = .2, span = 520, frames = Math.ceil(samples.length / 8000 / every) + 1, shapes = new Float64Array(frames * points);
-for (let f = 0; f < frames; f++) for (let p = 0; p < points; p++) { const at = Math.floor(f * every * 8000 + p / (points - 1) * span); let sum = 0; for (let k = -5; k <= 5; k++) sum += samples[at + k] || 0; shapes[f * points + p] = sum / 11; }
-const loud = shapes.map(Math.abs).sort()[Math.floor(shapes.length * .97)] || 1;
-writeFileSync(join(out, 'onda.bin'), Int8Array.from(shapes, v => Math.round(Math.tanh(v / loud * 1.1) * 127)));
+// Onda en vivo: 12 dibujos por segundo de 40 puntos, cada uno con 40 milisegundos de voz suavizados. blog/voz.js usa los mismos números.
+// La altura sale de la fuerza de la voz, sin recortar picos, y baja a casi nada en los silencios.
+const points = 40, rate = 12, span = 320, smooth = 9, high = .9, frames = Math.ceil(samples.length / 8000 * rate) + 1, shapes = new Int8Array(frames * points);
+const peak = (from, size) => { let top = 0; for (let k = Math.max(0, from); k < from + size && k < samples.length; k++) top = Math.max(top, Math.abs(samples[k])); return top; };
+const blocks = Array.from({ length: Math.ceil(samples.length / span) }, (_, i) => peak(i * span, span)), sorted = [...blocks].sort((a, b) => a - b), loud = sorted[Math.floor(sorted.length * .97)] || 1;
+const talk = sorted.filter(b => b > loud * .15), normal = talk[talk.length >> 1] || 1, curve = .75 * Math.log(2) / Math.log(Math.max(1.3, loud / normal));
+const bell = Array.from({ length: 47 }, (_, i) => Math.exp(-((i - 23) ** 2) / (2 * smooth ** 2)));
+for (let f = 0; f < frames; f++) {
+  let start = Math.floor(f * 8000 / rate);
+  // Hay silencio si el promedio de la fuerza en medio segundo es bajo: así no se apaga entre sílaba y sílaba
+  const middle = Math.round(start / span), near = blocks.slice(Math.max(0, middle - 5), middle + 7), mean = near.reduce((a, b) => a + b, 0) / (near.length || 1) / normal;
+  const open = Math.min(1, Math.max(0, (mean - .22) / .33)), calm = open * open * (3 - 2 * open), tall = Math.min(2 / 3, (peak(start, span) / normal) ** curve * .42) * high * calm;
+  for (let k = 1; k < 160; k++) if (samples[start + k - 1] < 0 && samples[start + k] >= 0) { start += k; break; }
+  const line = Array.from({ length: points }, (_, p) => { const at = start + Math.round(p / (points - 1) * span); let sum = 0; for (let k = 0; k < 47; k++) sum += (samples[at + k - 23] || 0) * bell[k]; return sum; }), top = Math.max(1, ...line.map(Math.abs));
+  line.forEach((y, p) => { shapes[f * points + p] = Math.round(y / top * tall * 180); });
+}
+writeFileSync(join(out, 'viva.bin'), shapes);
 writeFileSync(join(out, 'index.html'), `<!doctype html>
 <html lang="es">
 <head>

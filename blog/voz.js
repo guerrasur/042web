@@ -31,10 +31,11 @@ document.querySelectorAll('.voz').forEach(box=>{
   }else{wave.setAttribute('aria-valuemax',Math.round(length()));wave.setAttribute('aria-valuenow',Math.round(audio.currentTime));wave.setAttribute('aria-valuetext',clock(audio.currentTime));}
   say(message||(range?clock(audio.currentTime):clock(audio.currentTime)+' / '+clock(length())));
  }
- // Onda en vivo: onda.bin trae un dibujo de la voz cada 0,2 segundos y acá se pasa de uno al otro despacio.
+ // Onda en vivo: viva.bin trae 12 dibujos de la voz por segundo. Se funden uno en otro sin frenarse nunca
+ // y detrás queda un rastro tenue, como en la pantalla de un osciloscopio.
  // Se evita Web Audio porque en el iPhone cortaría la nota al bloquear la pantalla.
- const POINTS=48,EVERY=.2,still=matchMedia('(prefers-reduced-motion:reduce)');
- let shapes=null,asked=false,level=0,last=0;
+ const POINTS=40,RATE=12,still=matchMedia('(prefers-reduced-motion:reduce)');
+ let shapes=null,asked=false,level=0,last=0,moment=0;
  function loadShapes(){
   if(!live||asked)return;asked=true;
   fetch(box.dataset.viva).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer();}).then(b=>{shapes=new Int8Array(b);}).catch(()=>{asked=false;});
@@ -43,14 +44,25 @@ document.querySelectorAll('.voz').forEach(box=>{
   if(!live)return;
   const [c,w,h]=prepare(live),goal=shapes&&!audio.paused&&!still.matches?1:0,elapsed=Math.min(100,now-last);last=now;
   level+=(goal-level)*Math.min(1,elapsed/180);if(Math.abs(goal-level)<.004)level=goal;
-  const place=audio.currentTime/EVERY,n=Math.floor(place),f=place-n,mix=f*f*(3-2*f);
-  const value=i=>{if(!shapes||!level)return 0;const max=shapes.length/POINTS-1,a=shapes[Math.min(max,n)*POINTS+i],b=shapes[Math.min(max,n+1)*POINTS+i];return (a+(b-a)*mix)/127*level;};
-  const x=i=>i*w/(POINTS-1),y=i=>h/2-value(i)*h*.44*Math.min(1,Math.min(i,POINTS-1-i)/5);
-  c.lineJoin=c.lineCap='round';c.beginPath();c.moveTo(0,y(0));
-  for(let i=1;i<POINTS-1;i++)c.quadraticCurveTo(x(i),y(i),(x(i)+x(i+1))/2,(y(i)+y(i+1))/2);
-  c.lineTo(w,y(POINTS-1));
+  // El reloj del audio avanza a saltitos: acá corre parejo y se corrige de a poco
+  if(!audio.paused)moment+=elapsed/1000*audio.playbackRate;
+  const gap=audio.currentTime-moment;moment+=audio.paused||Math.abs(gap)>.3?gap:gap*Math.min(1,elapsed/400);
+  const trace=(time,layers)=>{
+   const place=Math.max(0,time*RATE),n=Math.floor(place),turn=(place-n)*Math.PI/2,from=Math.cos(turn),to=Math.sin(turn),x=i=>i*w/(POINTS-1);
+   const y=i=>{
+    if(!level)return h/2;
+    const value=shapes?((shapes[n*POINTS+i]||0)*from+(shapes[(n+1)*POINTS+i]||0)*to)/180:0,tremble=.005*(Math.sin(i*1.1+time*5)+Math.sin(i*1.9-time*7));
+    return h/2-Math.max(-.95,Math.min(.95,value+tremble))*level*Math.min(1,Math.min(i,POINTS-1-i)/3)*h/2;
+   };
+   c.beginPath();c.moveTo(0,y(0));
+   for(let i=1;i<POINTS-1;i++)c.quadraticCurveTo(x(i),y(i),(x(i)+x(i+1))/2,(y(i)+y(i+1))/2);
+   c.lineTo(w,y(POINTS-1));
+   for(const [size,ink] of layers){c.lineWidth=w*size;c.strokeStyle=ink;c.stroke();}
+  };
+  c.lineJoin=c.lineCap='round';
+  if(level){trace(moment-.13,[[.0058,'rgb(255 125 30 / .12)']]);trace(moment-.065,[[.0058,'rgb(255 125 30 / .24)']]);}
   // Brillo de fósforo: el mismo trazo, del más ancho y tenue al más fino
-  for(const [size,ink] of [[w*.026,'rgb(250 110 20 / .13)'],[w*.012,'rgb(255 125 30 / .38)'],[w*.0058,'#ffb169']]){c.lineWidth=size;c.strokeStyle=ink;c.stroke();}
+  trace(moment,[[.024,'rgb(250 110 20 / .12)'],[.011,'rgb(255 125 30 / .36)'],[.0052,'#ffb169']]);
  }
  function loop(now=performance.now()){draw();drawLive(now);frame=audio.paused&&!level?0:requestAnimationFrame(loop);}
  function state(){
