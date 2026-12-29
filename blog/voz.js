@@ -26,9 +26,21 @@ document.querySelectorAll('.voz').forEach(box=>{
   button.innerHTML=audio.paused?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l14-8z"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>';
   if(!frame)loop();
  }
- function seek(s){audio.currentTime=Math.max(0,Math.min(length()-.05,s));draw();}
+ // Si el servidor no manda el audio por partes no se puede adelantar, y el iPhone ni lo reproduce: ahí se baja entero.
+ let whole=false,wanted=0;
+ async function download(at,resume){
+  if(whole)return;whole=true;time.textContent='Cargando…';
+  try{
+   const response=await fetch(audio.src);if(!response.ok)throw new Error(response.status);
+   audio.src=URL.createObjectURL(await response.blob());audio.currentTime=wanted=at;if(resume)await audio.play();
+  }catch{whole=false;time.textContent='No se pudo reproducir';}
+ }
+ const fixed=()=>audio.readyState>0&&!(audio.seekable.length&&audio.seekable.end(audio.seekable.length-1)>1);
+ function seek(s){wanted=Math.max(0,Math.min(length()-.05,s));if(fixed())download(wanted,!audio.paused);else{audio.currentTime=wanted;draw();}}
+ audio.addEventListener('playing',()=>{if(wanted>1&&audio.currentTime<1&&fixed())download(wanted,true);});
+ audio.addEventListener('error',()=>download(wanted,true));
  const point=e=>{const r=wave.getBoundingClientRect();seek((e.clientX-r.left)/r.width*length());};
- button.addEventListener('click',()=>{if(audio.paused)audio.play().catch(()=>{time.textContent='No se pudo reproducir';});else audio.pause();});
+ button.addEventListener('click',()=>{if(audio.paused)audio.play().catch(()=>{});else audio.pause();});
  wave.addEventListener('pointerdown',e=>{wave.setPointerCapture(e.pointerId);point(e);});
  wave.addEventListener('pointermove',e=>{if(wave.hasPointerCapture(e.pointerId))point(e);});
  wave.addEventListener('keydown',e=>{const d={ArrowRight:5,ArrowUp:5,ArrowLeft:-5,ArrowDown:-5}[e.key];if(d){e.preventDefault();seek(audio.currentTime+d);}});
