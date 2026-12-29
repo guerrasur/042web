@@ -5,7 +5,8 @@
     "predeploy": ["node scripts/build-static.mjs"],
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
     "redirects": [
-      {"source": "/blog/de-mi-casa-al-subte{,/**}", "destination": "/blog/nota1/", "type": 301}
+      {"source": "/blog/de-mi-casa-al-subte{,/**}", "destination": "/blog/nota1/", "type": 301},
+      {"source": "/blog/2000-parte-2{,/**}", "destination": "/blog/2000parte2/", "type": 301}
     ],
     "headers": [
       {
