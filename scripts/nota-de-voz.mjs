@@ -24,7 +24,7 @@ const day = new Date(date + 'T12:00:00Z').toLocaleDateString('es-AR', { day: 'nu
 const text = `“${readFileSync(textFile, 'utf8').replace(/^\uFEFF/, '').replace(/\r/g, '').trim()}”`.split(/\n\s*\n/).map(p => `<p>${esc(p.trim()).replace(/\n/g, '<br>')}</p>`).join('\n');
 const serie = series ? `<p class="serie">${esc(series)}</p>` : '';
 const player = src => `<div class="voz" data-duracion="${seconds}" data-onda="${wave}"><button class="play" type="button" aria-label="Escuchar" data-js hidden></button><div class="onda" role="slider" tabindex="0" aria-label="Posición" aria-valuemin="0" data-js hidden><canvas></canvas></div><output class="ahora" data-js hidden></output><audio src="${src}" preload="none" controls></audio></div>`;
-const recorder = `<div class="voz grabador" data-duracion="${seconds}" data-onda="${wave}" data-viva="viva.bin">
+const recorder = `<div class="voz grabador" data-duracion="${seconds}" data-onda="${wave}">
 <div class="aparato" data-js hidden>
 <div class="viva" aria-hidden="true"><canvas></canvas></div>
 <div class="onda" aria-hidden="true"><canvas></canvas></div>
