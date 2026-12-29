@@ -6,6 +6,10 @@ html:has(dialog[open]){overflow:hidden}
 body{margin:0}
 [hidden]{display:none!important}
 main{max-width:640px;margin:0 auto;padding:max(38px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+.volver{display:inline-block;margin:-14px 0 10px -8px;padding:10px 8px;color:#fff;font-size:16px;text-decoration:none;opacity:.7}
+.volver:hover{opacity:1}
+.panel .volver{display:none}
+.panel{color-scheme:dark;scrollbar-width:thin}
 h1{margin:0 0 30px;font-size:clamp(26px,7vw,36px);font-weight:400;line-height:1.25;letter-spacing:-.025em;text-align:center}
 main>p,noscript p{text-align:center;font-size:17px;line-height:1.5}
 #discos{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:22px}

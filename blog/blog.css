@@ -1,0 +1,54 @@
+@font-face{font-family:Sentient;src:url('../fonts/Sentient-Regular.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Sentient;src:url('../fonts/Sentient-Light.woff2') format('woff2');font-weight:300;font-display:swap}
+*{box-sizing:border-box}
+html{background:#000;color:#fff;font-family:Sentient,Georgia,serif;-webkit-text-size-adjust:100%}
+body{margin:0}
+[hidden]{display:none!important}
+main{max-width:640px;margin:0 auto;padding:max(38px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(56px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
+h1{margin:0;font-size:clamp(26px,7vw,36px);font-weight:400;line-height:1.25;letter-spacing:-.025em;text-wrap:balance;overflow-wrap:anywhere}
+time{display:block;font-size:14px;line-height:1.4;color:#999}
+a:focus-visible,button:focus-visible,[role=slider]:focus-visible{outline:2px solid #fa8429;outline-offset:4px;border-radius:6px}
+
+.portada{display:grid;justify-items:center;gap:14px;margin:4px 0 34px;text-align:center}
+.portada img{display:block;width:84px;height:84px}
+.entradas{list-style:none;margin:0;padding:0}
+.entradas time{margin:0 0 12px;text-align:center}
+.mensaje{position:relative;max-width:420px;margin:0 38px 28px 0;padding:14px 14px 10px;border-radius:20px 20px 20px 5px;background:#1d1d1d;transition:background .15s}
+.mensaje h2{margin:0 2px;font-size:20px;font-weight:400;line-height:1.3;letter-spacing:-.01em;text-wrap:balance;overflow-wrap:anywhere}
+.mensaje a{color:inherit;text-decoration:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.mensaje a::after{content:"";position:absolute;inset:0;border-radius:inherit}
+.mensaje a:focus-visible{outline:none}
+.mensaje a:focus-visible::after{outline:2px solid #fff;outline-offset:3px}
+.mensaje:active{background:#2a2a2a}
+.mensaje .voz{z-index:1;margin:12px 0 0;padding:12px 12px 9px;border-radius:13px;grid-template-columns:44px minmax(0,1fr);gap:3px 12px}
+.mensaje .voz button{width:44px;height:44px;padding:11px}
+.mensaje .voz svg{width:22px;height:22px}
+.mensaje .onda{height:36px}
+.mensaje .pie{margin:7px 2px 0;font-size:13px;line-height:1.4;text-align:right;color:#999}
+.tapas{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0 0 11px}
+.tapas img{display:block;width:100%;height:auto;aspect-ratio:1.25;object-fit:cover;border-radius:8px;background:#2b2b2b}
+@media(hover:hover){.mensaje:hover{background:#282828}}
+
+.volver{display:inline-block;margin:0 0 26px -8px;padding:10px 8px;color:#fff;font-size:16px;text-decoration:none;opacity:.7}
+.volver:hover{opacity:1}
+.serie{margin:0 0 6px;font-size:16px;line-height:1.4;color:#8fb0e4}
+.mensaje .serie{margin:0 2px 3px;font-size:14px}
+.nota time{margin-top:8px}
+.voz{position:relative;display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px 14px;align-items:center;margin:28px 0 34px;padding:16px 16px 12px;border-radius:20px;background:#5f86c2}
+.voz button{display:grid;place-items:center;width:52px;height:52px;padding:14px;border:0;border-radius:50%;background:#fff;color:#000;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.voz button:active{transform:scale(.94)}
+.voz svg{width:24px;height:24px;fill:currentColor}
+.onda{height:52px;cursor:pointer;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
+.onda canvas{display:block;width:100%;height:100%}
+.voz output{grid-column:2;font-size:14px;color:#fff;font-variant-numeric:tabular-nums}
+.voz audio{grid-column:1/-1;width:100%}
+.cabecera{display:block;margin:24px 0 0;border-radius:14px;overflow:hidden}
+.cabecera img{display:block;width:100%;height:auto;aspect-ratio:828/505;object-fit:cover;object-position:top}
+.nota h2{margin:0 0 12px;font-size:16px;font-weight:300;color:#999}
+.nota .texto p{margin:0 0 1.05em;font-size:18px;line-height:1.6;overflow-wrap:anywhere}
+
+.panel .volver{display:none}
+.panel,.triptico{color-scheme:dark;scrollbar-width:thin}
+.triptico{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:1500px;height:100dvh;margin:0 auto;overflow:hidden}
+.triptico main{width:100%;overflow:auto;scrollbar-width:thin}
+.triptico iframe{display:block;width:100%;height:100%;border:0;background:#000}
